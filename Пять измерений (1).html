@@ -1,0 +1,529 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Пять измерений</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300..700&family=Onest:wght@300..600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  /* Layout: a fixed WebGL particle field sits behind five full-height stages.
+     Copy is anchored bottom-left; on wide screens the shape is offset to the right. */
+  :root {
+    --ink: #08090D;
+    --ink-rgb: 8 9 13;
+    --bone: #ECE8DF;
+    --dim: #A09D96;
+    --amber: #FFB04A;
+    --coral: #FF6F59;
+    --pale: #D9EEF4;
+    --ice: #7ED6EA;
+    --violet: #A793FF;
+    --f-display: 'Unbounded', 'Segoe UI', system-ui, sans-serif;
+    --f-body: 'Onest', 'Segoe UI', system-ui, sans-serif;
+    --f-mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--ink);
+    color: var(--bone);
+    font-family: var(--f-body);
+    font-size: 1rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .nogl body {
+    background: radial-gradient(90% 70% at 70% 40%, #1a1d2b 0%, var(--ink) 70%);
+  }
+
+  #gl {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 0;
+  }
+  .nogl #gl { display: none; }
+
+  .veil {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      radial-gradient(120% 90% at 70% 40%, transparent 40%, rgb(var(--ink-rgb) / .7) 100%),
+      linear-gradient(to top, rgb(var(--ink-rgb) / .85), transparent 50%);
+  }
+
+  main { position: relative; z-index: 2; }
+
+  .stage {
+    min-height: 100vh;
+    min-height: 100svh;
+    display: flex;
+    align-items: flex-end;
+    padding-block: 96px 76px;
+    padding-left: max(clamp(16px, 5vw, 80px), env(safe-area-inset-left, 0px));
+    padding-right: max(56px, calc(env(safe-area-inset-right, 0px) + 16px));
+  }
+  .stage[data-k="0"] { --acc: var(--amber); }
+  .stage[data-k="1"] { --acc: var(--coral); }
+  .stage[data-k="2"] { --acc: var(--pale); }
+  .stage[data-k="3"] { --acc: var(--ice); }
+  .stage[data-k="4"] { --acc: var(--violet); }
+
+  .copy {
+    width: 100%;
+    max-width: 62rem;
+    min-width: 0;
+    opacity: var(--on, 1);
+    transform: translateY(calc((1 - var(--on, 1)) * 18px));
+    text-shadow: 0 0 28px rgb(var(--ink-rgb) / .9);
+  }
+
+  .eyebrow {
+    margin: 0 0 1.1rem;
+    font: 500 .75rem/1 var(--f-mono);
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--acc);
+  }
+
+  h1, h2 {
+    margin: 0 0 1.4rem;
+    font-family: var(--f-display);
+    font-weight: 400;
+    font-size: clamp(2rem, 6.4vw, 5.6rem);
+    line-height: 1.02;
+    letter-spacing: -.025em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  .lede {
+    max-width: 34rem;
+    margin: 0;
+    font-size: clamp(1rem, 1.5vw, 1.2rem);
+  }
+
+  .hint, .note {
+    max-width: 34rem;
+    margin: 1.5rem 0 0;
+  }
+  .hint {
+    font: 400 .75rem/1.5 var(--f-mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .note {
+    font-size: .875rem;
+    color: var(--dim);
+  }
+
+  .again {
+    margin-top: 1.6rem;
+    padding: .8rem 1.2rem;
+    border: 1px solid var(--bone);
+    border-radius: 2px;
+    background: transparent;
+    color: var(--bone);
+    font: 500 .75rem/1 var(--f-mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color .2s, color .2s;
+  }
+  .again:hover { background: var(--bone); color: var(--ink); }
+
+  button:focus-visible {
+    outline: 2px solid var(--bone);
+    outline-offset: 3px;
+  }
+
+  .brand {
+    position: fixed;
+    z-index: 5;
+    top: calc(env(safe-area-inset-top, 0px) + 16px);
+    left: max(16px, env(safe-area-inset-left, 0px));
+    font: 500 .72rem/1 var(--f-mono);
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+
+  .nav {
+    position: fixed;
+    z-index: 5;
+    right: max(6px, env(safe-area-inset-right, 0px));
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .nav button {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    min-width: 44px;
+    padding: .55rem .6rem;
+    border: 0;
+    background: none;
+    color: var(--dim);
+    font: 500 .75rem/1 var(--f-mono);
+    letter-spacing: .08em;
+    cursor: pointer;
+    transition: color .25s;
+  }
+  .nav button::before {
+    content: "";
+    width: 8px;
+    height: 1px;
+    background: currentColor;
+    transition: width .25s;
+  }
+  .nav button.on::before { width: 22px; }
+  .nav button[data-k="0"].on { color: var(--amber); }
+  .nav button[data-k="1"].on { color: var(--coral); }
+  .nav button[data-k="2"].on { color: var(--pale); }
+  .nav button[data-k="3"].on { color: var(--ice); }
+  .nav button[data-k="4"].on { color: var(--violet); }
+
+  .readout {
+    position: fixed;
+    z-index: 5;
+    left: max(16px, env(safe-area-inset-left, 0px));
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+    max-width: calc(100% - 96px);
+    font: 400 .66rem/1.5 var(--f-mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--dim);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .copy { transform: none; }
+    .again, .nav button, .nav button::before { transition: none; }
+  }
+</style>
+
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="veil" aria-hidden="true"></div>
+
+<div class="brand">Пять измерений</div>
+
+<nav class="nav" id="nav" aria-label="Измерения">
+  <button type="button" data-k="0" aria-label="Измерение 1: длина">1D</button>
+  <button type="button" data-k="1" aria-label="Измерение 2: площадь">2D</button>
+  <button type="button" data-k="2" aria-label="Измерение 3: объём">3D</button>
+  <button type="button" data-k="3" aria-label="Измерение 4: время">4D</button>
+  <button type="button" data-k="4" aria-label="Измерение 5: возможности">5D</button>
+</nav>
+
+<div class="readout" id="readout">Рендер · загрузка сцены</div>
+
+<main>
+  <section class="stage" data-k="0">
+    <div class="copy">
+      <p class="eyebrow">1D · Длина</p>
+      <h1>Одна линия</h1>
+      <p class="lede">Здесь есть одно направление: вперёд или назад. Любое положение задаётся одним числом, расстоянием от начала.</p>
+      <p class="hint">Прокрутите вниз, и линия станет плоскостью</p>
+    </div>
+  </section>
+
+  <section class="stage" data-k="1">
+    <div class="copy">
+      <p class="eyebrow">2D · Площадь</p>
+      <h2>Плоскость</h2>
+      <p class="lede">Добавляется второе направление. Появляются ширина, площадь, фигуры и карты. Всё, что нарисовано на листе бумаги, живёт в двух измерениях.</p>
+    </div>
+  </section>
+
+  <section class="stage" data-k="2">
+    <div class="copy">
+      <p class="eyebrow">3D · Объём</p>
+      <h2>Объём</h2>
+      <p class="lede">Появляется глубина. Шар отличается от круга тем, что его можно обойти. Двигайте мышью, и сцена повернётся вслед.</p>
+    </div>
+  </section>
+
+  <section class="stage" data-k="3">
+    <div class="copy">
+      <p class="eyebrow">4D · Время</p>
+      <h2>Время</h2>
+      <p class="lede">Любой объект, прослеженный во времени, оставляет след. Его называют мировой линией. Перед вами узел, траектория одной точки за всё время её существования.</p>
+    </div>
+  </section>
+
+  <section class="stage" data-k="4">
+    <div class="copy">
+      <p class="eyebrow">5D · Возможности</p>
+      <h2>Возможности</h2>
+      <p class="lede">Пятая ось собирает пути, которыми могло пойти время. Каждая ветка показывает один вариант развития. Нажмите на сцену, и волна пройдёт по всем сразу.</p>
+      <p class="note">«5D» здесь образ: три оси пространства, время и ветвление исходов. Это иллюстрация, а не физическая модель.</p>
+      <button class="again" id="again" type="button">Вернуться к линии</button>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var canvas = document.getElementById('gl');
+  var readout = document.getElementById('readout');
+  var sections = [].slice.call(document.querySelectorAll('.stage'));
+  var navBtns = [].slice.call(document.querySelectorAll('#nav button'));
+
+  function fail() {
+    document.documentElement.classList.add('nogl');
+    readout.textContent = 'WebGL недоступен · сцена отключена';
+  }
+
+  function goTo(k) {
+    window.scrollTo({ top: sections[k].offsetTop, behavior: reduce ? 'auto' : 'smooth' });
+  }
+  navBtns.forEach(function (b) {
+    b.addEventListener('click', function () { goTo(+b.getAttribute('data-k')); });
+  });
+  document.getElementById('again').addEventListener('click', function () { goTo(0); });
+
+  if (typeof THREE === 'undefined') { fail(); return; }
+
+  var renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
+  } catch (e) { fail(); return; }
+  renderer.setClearColor(0x08090D, 1);
+
+  var N = (innerWidth * innerHeight < 600000) ? 36000 : 80000;
+
+  /* Deterministic random so the shapes look the same on every load. */
+  function mulberry(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  var rnd = mulberry(20261130);
+  function g() { return (rnd() + rnd() + rnd() - 1.5) * 2; }
+
+  var S = [];
+  for (var k = 0; k < 5; k++) S.push(new Float32Array(N * 3));
+  var R = new Float32Array(N);
+
+  var TAU = Math.PI * 2;
+  for (var i = 0; i < N; i++) {
+    var o = i * 3, x, y, z;
+    R[i] = rnd();
+
+    /* 1D: a line */
+    S[0][o] = (rnd() * 2 - 1) * 3.2;
+    S[0][o + 1] = g() * 0.014;
+    S[0][o + 2] = g() * 0.014;
+
+    /* 2D: a lattice sheet with scattered dust */
+    x = (rnd() * 2 - 1) * 2.9;
+    y = (rnd() * 2 - 1) * 1.74;
+    var u = rnd();
+    if (u < 0.38) x = Math.round(x / 0.58) * 0.58;
+    else if (u < 0.76) y = Math.round(y / 0.58) * 0.58;
+    S[1][o] = x;
+    S[1][o + 1] = y;
+    S[1][o + 2] = g() * 0.008;
+
+    /* 3D: a sphere, mostly shell */
+    var uu = rnd() * 2 - 1, th = rnd() * TAU;
+    var rr = rnd() < 0.82 ? 1.75 : 1.75 * Math.cbrt(rnd());
+    var s = Math.sqrt(1 - uu * uu);
+    S[2][o] = rr * s * Math.cos(th);
+    S[2][o + 1] = rr * uu;
+    S[2][o + 2] = rr * s * Math.sin(th);
+
+    /* 4D: a torus knot, the worldline of a point */
+    var tt = rnd() * TAU;
+    var kr = 2 + Math.cos(3 * tt);
+    S[3][o] = kr * Math.cos(2 * tt) * 0.62 + g() * 0.06;
+    S[3][o + 1] = kr * Math.sin(2 * tt) * 0.62 + g() * 0.06;
+    S[3][o + 2] = Math.sin(3 * tt) * 0.62 + g() * 0.06;
+
+    /* 5D: branches fanning out from one origin */
+    var B = 9, b = Math.floor(rnd() * B);
+    var sp = Math.pow(rnd(), 0.8);
+    var ang = (b / B) * TAU + 0.5;
+    var nz = 0.015 + 0.05 * sp;
+    S[4][o] = -2.8 + 5.6 * sp + g() * 0.01;
+    S[4][o + 1] = Math.sin(ang) * (1.9 * sp * sp + 0.1 * sp) + Math.sin(sp * 3 + b) * 0.18 * sp + g() * nz;
+    S[4][o + 2] = Math.cos(ang) * (1.9 * sp * sp) + g() * nz;
+  }
+
+  var geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(S[0], 3));
+  geo.setAttribute('p1', new THREE.BufferAttribute(S[1], 3));
+  geo.setAttribute('p2', new THREE.BufferAttribute(S[2], 3));
+  geo.setAttribute('p3', new THREE.BufferAttribute(S[3], 3));
+  geo.setAttribute('p4', new THREE.BufferAttribute(S[4], 3));
+  geo.setAttribute('aR', new THREE.BufferAttribute(R, 1));
+
+  var vert = [
+    'uniform float uT, uTime, uClick, uPx, uSize, uMotion, uA;',
+    'uniform vec3 c0, c1, c2, c3, c4;',
+    'uniform float d0, d1, d2, d3, d4;',
+    'attribute vec3 p1, p2, p3, p4;',
+    'attribute float aR;',
+    'varying vec3 vCol;',
+    'varying float vA;',
+    'void main() {',
+    '  float t = clamp(uT, 0.0, 4.0);',
+    '  float i = min(floor(t), 3.0);',
+    '  float f = t - i;',
+    '  float g = smoothstep(0.0, 1.0, clamp(f * 1.6 - aR * 0.6, 0.0, 1.0));',
+    '  vec3 A; vec3 B; vec3 cA; vec3 cB; float dA; float dB;',
+    '  if (i < 0.5) { A = position; B = p1; cA = c0; cB = c1; dA = d0; dB = d1; }',
+    '  else if (i < 1.5) { A = p1; B = p2; cA = c1; cB = c2; dA = d1; dB = d2; }',
+    '  else if (i < 2.5) { A = p2; B = p3; cA = c2; cB = c3; dA = d2; dB = d3; }',
+    '  else { A = p3; B = p4; cA = c3; cB = c4; dA = d3; dB = d4; }',
+    '  vec3 pos = mix(A, B, g);',
+    '  float sw = sin(g * 3.14159265);',
+    '  vec3 dir = normalize(vec3(sin(aR * 91.7), cos(aR * 57.3), sin(aR * 33.1) + 0.001));',
+    '  pos += dir * sw * aR * 1.1;',
+    '  pos += 0.05 * uMotion * vec3(sin(pos.y * 3.0 + uTime + aR * 6.2), sin(pos.z * 3.0 + uTime * 1.1 + aR * 3.0), sin(pos.x * 3.0 + uTime * 0.9));',
+    '  float d = length(pos);',
+    '  pos += normalize(pos + vec3(0.0001)) * sin(d * 5.0 - uClick * 7.0) * exp(-uClick * 1.1) * 0.24;',
+    '  vec4 mv = modelViewMatrix * vec4(pos, 1.0);',
+    '  gl_Position = projectionMatrix * mv;',
+    '  float depth = -mv.z;',
+    '  gl_PointSize = uSize * uPx * (0.55 + aR * 0.95) / depth;',
+    '  float fade = clamp(1.25 - (depth - 5.0) * 0.12, 0.35, 1.2);',
+    '  vCol = mix(cA, cB, g);',
+    '  vA = uA * mix(dA, dB, g) * fade;',
+    '}'
+  ].join('\n');
+
+  var frag = [
+    'varying vec3 vCol;',
+    'varying float vA;',
+    'void main() {',
+    '  vec2 c = gl_PointCoord - 0.5;',
+    '  float d = dot(c, c);',
+    '  if (d > 0.25) discard;',
+    '  float a = smoothstep(0.25, 0.0, d);',
+    '  gl_FragColor = vec4(vCol, a * vA);',
+    '}'
+  ].join('\n');
+
+  var mat = new THREE.ShaderMaterial({
+    vertexShader: vert,
+    fragmentShader: frag,
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uT: { value: 0 }, uTime: { value: 0 }, uClick: { value: 99 },
+      uPx: { value: 800 }, uSize: { value: 0.014 }, uMotion: { value: reduce ? 0 : 1 }, uA: { value: 0.55 },
+      c0: { value: new THREE.Color(0xFFB04A) },
+      c1: { value: new THREE.Color(0xFF6F59) },
+      c2: { value: new THREE.Color(0xD9EEF4) },
+      c3: { value: new THREE.Color(0x6FD3E8) },
+      c4: { value: new THREE.Color(0xA793FF) },
+      d0: { value: 0.22 }, d1: { value: 0.55 }, d2: { value: 1.0 }, d3: { value: 0.85 }, d4: { value: 0.9 }
+    }
+  });
+
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(45, 1, 0.1, 50);
+  camera.position.z = 7.2;
+  var group = new THREE.Group();
+  var points = new THREE.Points(geo, mat);
+  points.frustumCulled = false;
+  group.add(points);
+  scene.add(group);
+
+  var maxS = 1;
+  function resize() {
+    var w = innerWidth, h = innerHeight, pr = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(pr);
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    var asp = w / h;
+    if (asp > 1.15) { group.position.set(1.7, 0, 0); group.scale.setScalar(1); }
+    else { group.position.set(0, 0.9, 0); group.scale.setScalar(Math.min(1, asp * 0.92)); }
+    mat.uniforms.uPx.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360));
+    maxS = Math.max(1, document.documentElement.scrollHeight - h);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  var tx = 0, ty = 0, mx = 0, my = 0;
+  window.addEventListener('pointermove', function (e) {
+    tx = (e.clientX / innerWidth) * 2 - 1;
+    ty = (e.clientY / innerHeight) * 2 - 1;
+  }, { passive: true });
+
+  var clickAt = -1e9;
+  window.addEventListener('pointerdown', function (e) {
+    if (e.target.closest && e.target.closest('button')) return;
+    clickAt = performance.now();
+  }, { passive: true });
+
+  var sT = 0, last = performance.now(), fpsT = last, fpsN = 0, fps = 0;
+  var nGroup = N.toLocaleString('ru-RU');
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    var dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+
+    var target = Math.min(1, Math.max(0, window.scrollY / maxS)) * 4;
+    sT += (target - sT) * (1 - Math.exp(-dt * 6));
+    if (Math.abs(target - sT) < 0.0005) sT = target;
+
+    mx += (tx - mx) * (1 - Math.exp(-dt * 4));
+    my += (ty - my) * (1 - Math.exp(-dt * 4));
+
+    var idle = reduce ? 0 : Math.sin(now * 0.00015) * 0.35;
+    var tilt = -0.55 * Math.max(0, 1 - Math.abs(sT - 1));
+    group.rotation.y = mx * 0.55 + idle;
+    group.rotation.x = my * 0.3 + tilt;
+
+    var u = mat.uniforms;
+    u.uT.value = sT;
+    u.uTime.value = reduce ? 0 : now / 1000;
+    u.uClick.value = Math.min(99, (now - clickAt) / 1000);
+
+    for (var k = 0; k < sections.length; k++) {
+      var on = Math.max(0.2, 1 - Math.abs(sT - k) * 1.3);
+      sections[k].firstElementChild.style.setProperty('--on', on.toFixed(3));
+    }
+    var act = Math.round(sT);
+    for (var j = 0; j < navBtns.length; j++) {
+      navBtns[j].classList.toggle('on', j === act);
+    }
+
+    renderer.render(scene, camera);
+
+    fpsN++;
+    if (now - fpsT > 500) {
+      fps = Math.round(fpsN * 1000 / (now - fpsT));
+      fpsN = 0; fpsT = now;
+      readout.textContent = 'Рендер ' + renderer.domElement.width + '×' + renderer.domElement.height +
+        ' · ' + nGroup + ' точек · ' + fps + ' fps';
+    }
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>
